@@ -13,6 +13,7 @@ export default function SiteFooter() {
         <Link href="/accessibility">{t.accessibility}</Link>
         <Link href="/privacy">{t.privacy}</Link>
         <Link href="/data">{t.data}</Link>
+        <Link href="/feedback">{t.feedback}</Link>
       </nav>
       <TextSize />
     </footer>

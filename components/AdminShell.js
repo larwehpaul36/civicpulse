@@ -19,6 +19,8 @@ const ICONS = {
   staff: 'M16 20v-1a4 4 0 00-4-4H7a4 4 0 00-4 4v1M9.5 11a3.5 3.5 0 100-7 3.5 3.5 0 000 7zM21 20v-1a4 4 0 00-3-3.9M16 4.1a3.5 3.5 0 010 6.8',
   offices: 'M3 21h18M5 21V8l7-4 7 4v13M9 21v-6h6v6',
   errors: 'M4 4h16v12H8l-4 4V4zM12 8v3m0 3h.01',
+  feedback: 'M21 12a8 8 0 01-11.5 7.2L4 20l1-4.6A8 8 0 1121 12zM8.5 11h7M8.5 14h4',
+  guide: 'M4 5a2 2 0 012-2h13v16H6a2 2 0 00-2 2V5zM4 19a2 2 0 012-2h13M9 8h6',
 };
 export function Icon({ name }) {
   return (
@@ -35,7 +37,7 @@ export const NAV = [
   { group: 'review', items: ['disputed', 'suspicious', 'followup'], alert: ['suspicious', 'followup'] },
   { group: 'records', items: ['promises', 'directory', 'activity'] },
   { group: 'team', items: ['staff', 'offices'] },
-  { group: 'system', items: ['errors'], alert: ['errors'] },
+  { group: 'system', items: ['feedback', 'errors', 'guide'], alert: ['feedback', 'errors'] },
 ];
 export const ALERT_ALWAYS = ['needs'];
 

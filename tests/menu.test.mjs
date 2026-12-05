@@ -8,7 +8,7 @@ import { optionLabel, SHORT, NARROW_QUERY } from '../lib/languageLabel.js';
 const here = (f) => new URL(f, import.meta.url);
 
 test('every menu item goes to a page that exists and has wording', () => {
-  assert.deepEqual(MENU_ITEMS.map((m) => m[0]), ['/about', '/accessibility', '/privacy', '/data']);
+  assert.deepEqual(MENU_ITEMS.map((m) => m[0]), ['/about', '/accessibility', '/privacy', '/data', '/feedback']);
   for (const [href, key] of MENU_ITEMS) {
     assert.ok(existsSync(here(`../app${href}/page.js`)), `${href} has no page`);
     assert.equal(typeof strings.footer[key], 'string', `no wording for ${key}`);
