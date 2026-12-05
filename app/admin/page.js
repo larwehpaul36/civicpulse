@@ -13,6 +13,9 @@ import AdminFollowUp from '@/components/AdminFollowUp';
 import AdminActivity from '@/components/AdminActivity';
 import AdminErrors from '@/components/AdminErrors';
 import AdminBulkBar from '@/components/AdminBulkBar';
+import AdminShell from '@/components/AdminShell';
+import AdminOverview from '@/components/AdminOverview';
+import { matchesQuery } from '@/lib/adminStats';
 import { BULK_MAX, keepVisible, selectShown, toggleId } from '@/lib/moderatorTools';
 import { followUpList } from '@/lib/followUp';
 import { isDisputed, mergeFixChecks } from '@/lib/adminFix';
@@ -115,7 +118,9 @@ export default function AdminPage() {
   const [errors, setErrors] = useState([]);
   const [errorsMissing, setErrorsMissing] = useState(false);
   const [regions, setRegions] = useState([]);
-  const [view, setView] = useState('needs');
+  const [view, setView] = useState('overview');
+  const [query, setQuery] = useState('');
+  const [updatedAt, setUpdatedAt] = useState('');
   const [picked, setPicked] = useState([]);       // ticked reports for the bulk bar
   const [pickNote, setPickNote] = useState('');
   const [myId, setMyId] = useState(null);
@@ -142,7 +147,7 @@ export default function AdminPage() {
       supabase.rpc('admin_spam_review'),        // empty until 029 has been run
       supabase.rpc('admin_list_errors', { p_include_fixed: true }), // empty until 030 has been run
     ]);
-    setErrors(Array.isArray(er.data) ? er.data : []); setErrorsMissing(!!er.error); setIssues(mergeSpam(mergeFixChecks(i.data ?? [], fx.data), sp.data)); setCats(c.data ?? []); setParties(p.data ?? []); setRegions(r.data ?? []); setLinks(l.data ?? []); setSuggestions(Array.isArray(sg.data) ? sg.data : []); setQueue(Array.isArray(fq.data) ? fq.data : []);
+    setUpdatedAt(new Date().toLocaleTimeString(undefined, { hour: '2-digit', minute: '2-digit' })); setErrors(Array.isArray(er.data) ? er.data : []); setErrorsMissing(!!er.error); setIssues(mergeSpam(mergeFixChecks(i.data ?? [], fx.data), sp.data)); setCats(c.data ?? []); setParties(p.data ?? []); setRegions(r.data ?? []); setLinks(l.data ?? []); setSuggestions(Array.isArray(sg.data) ? sg.data : []); setQueue(Array.isArray(fq.data) ? fq.data : []);
   }, []);
 
   useEffect(() => {
@@ -164,13 +169,13 @@ export default function AdminPage() {
   );
   const shown = useMemo(
     () =>
-      (VIEWS[view] ? issues.filter(VIEWS[view]) : []).sort(
+      (VIEWS[view] ? issues.filter(VIEWS[view]).filter((i) => matchesQuery(i, query, { category: catName })) : []).sort(
         (a, b) =>
           RANK[a.severity] - RANK[b.severity] ||
           b.confirmation_count - a.confirmation_count ||
           new Date(a.created_at) - new Date(b.created_at)
       ),
-    [issues, view]
+    [issues, view, query, catName]
   );
 
   // Ticks only make sense for what is on screen: drop any that left the list (changed status, other tab, refresh).
@@ -179,10 +184,11 @@ export default function AdminPage() {
   const pickAll = () => { const r = selectShown(shown); setPicked(r.ids); setPickNote(r.cut ? A.bulk.cut(r.cut, BULK_MAX) : ''); };
   const clearPicks = () => { setPicked([]); setPickNote(''); };
   const pickedSet = new Set(pickedNow);
+  const goto = (k) => { setView(k); clearPicks(); setQuery(''); if (typeof window !== 'undefined') window.scrollTo({ top: 0 }); };
 
   return (
-    <main className="wrap wide">
-      <h1 className="page-title">{A.title}</h1>
+    <main className={signedIn && role === 'yes' ? 'wrap adm-wrap' : 'wrap wide'}>
+      {!(signedIn && role === 'yes') && <h1 className="page-title">{A.title}</h1>}
 
       {session === undefined && <p className="hint">{s.loading}</p>}
       {session !== undefined && !signedIn && <SignIn />}
@@ -196,17 +202,14 @@ export default function AdminPage() {
       )}
 
       {signedIn && role === 'yes' && (
-        <>
-          <div className="tabs" role="tablist">
-            {[...Object.keys(VIEWS), 'followup', 'promises', 'directory', 'staff', 'activity', 'errors'].map((k) => (
-              <button key={k} type="button" role="tab" aria-selected={view === k}
-                className={view === k ? 'tab on' : 'tab'} onClick={() => { setView(k); clearPicks(); }}>
-                {A.views[k]}{counts[k] === undefined ? '' : ` (${counts[k]})`}
-              </button>
-            ))}
-          </div>
-
-          {view === 'promises' ? (
+        <AdminShell view={view} onView={goto} counts={counts} email={session.user.email ?? ''} onSignOut={() => supabase.auth.signOut()}
+          onRefresh={refresh} updatedAt={updatedAt} query={query} onQuery={setQuery} searchable={!!VIEWS[view]}>
+          {view === 'overview' ? (
+            <AdminOverview issues={issues} queue={queue} errors={errors} catName={catName} parties={parties} onView={goto}
+              flaggedCount={counts.flagged ?? 0} suspiciousCount={counts.suspicious ?? 0} followCount={counts.followup ?? 0} openErrors={counts.errors ?? 0} />
+          ) : view === 'offices' ? (
+            <AddParty regions={regions} onSaved={refresh} />
+          ) : view === 'promises' ? (
             <PromiseStats rows={issues} names={Object.fromEntries(parties.map((x) => [x.id, x.name]))} />
           ) : view === 'followup' ? (
             <AdminFollowUp rows={queue} categoryNames={catName} parties={parties} onChanged={refresh} />
@@ -246,10 +249,7 @@ export default function AdminPage() {
             </>
           )}
 
-          <h2>{A.addParty}</h2>
-          <AddParty regions={regions} onSaved={refresh} />
-          <p><button type="button" className="secondary" onClick={() => supabase.auth.signOut()}>{A.signOut}</button></p>
-        </>
+        </AdminShell>
       )}
     </main>
   );
