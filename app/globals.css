@@ -466,3 +466,20 @@ input[type=search]::-webkit-search-cancel-button { cursor:pointer; }
 
 /* Dashboard tidy: cards keep their own height instead of stretching to the tallest neighbour */
 .adm-grid2, .adm-grid3 { align-items: start; }
+
+/* Build 16: delete my account, and free-plan usage on the dashboard */
+button.danger { background:var(--danger); color:#fff; min-height:52px; margin-bottom:.6rem; }
+@media (prefers-color-scheme: dark) { button.danger { color:#2a0a07; } }
+.choice { display:flex; align-items:flex-start; gap:.6rem; min-height:44px; padding:.4rem 0; font-weight:600; }
+.choice input { flex:none; width:1.4rem; height:1.4rem; margin-top:.15rem; accent-color:var(--ink); }
+fieldset.del-choices { border:0; padding:0; margin:0 0 .6rem; min-width:0; }
+fieldset.del-choices legend { padding:0; margin:0 0 .3rem; font-weight:700; }
+.adm-usage { display:grid; gap:.8rem; margin:.2rem 0 0; padding:0; list-style:none; }
+.adm-usage li { display:grid; gap:.3rem; min-width:0; }
+.adm-usage-top { display:flex; justify-content:space-between; gap:.6rem; flex-wrap:wrap; font-weight:700; }
+.adm-usage-top span:last-child { font-weight:600; color:var(--muted); }
+.adm-meter { height:10px; border-radius:999px; background:color-mix(in srgb,var(--ink) 10%,transparent); overflow:hidden; }
+.adm-meter span { display:block; height:100%; border-radius:999px; background:var(--green); }
+.adm-usage li.lvl-warn .adm-meter span { background:#e6a817; }
+.adm-usage li.lvl-bad .adm-meter span { background:var(--danger); }
+.adm-usage-note { margin:0; font-size:.9em; }

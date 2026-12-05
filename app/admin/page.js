@@ -117,6 +117,7 @@ export default function AdminPage() {
   const [queue, setQueue] = useState([]);
   const [errors, setErrors] = useState([]);
   const [errorsMissing, setErrorsMissing] = useState(false);
+  const [usage, setUsage] = useState(null);
   const [regions, setRegions] = useState([]);
   const [view, setView] = useState('overview');
   const [query, setQuery] = useState('');
@@ -135,7 +136,7 @@ export default function AdminPage() {
   useEffect(() => { setMyId(session?.user?.id ?? null); }, [session]);
 
   const refresh = useCallback(async () => {
-    const [i, c, p, r, l, sg, fx, fq, sp, er] = await Promise.all([
+    const [i, c, p, r, l, sg, fx, fq, sp, er, us] = await Promise.all([
       supabase.rpc('admin_list_issues'),
       supabase.from('categories').select('id, name'),
       supabase.from('responsible_parties').select('id, name, region_id').eq('verified', true).order('name'),
@@ -146,8 +147,9 @@ export default function AdminPage() {
       supabase.rpc('admin_followup_queue'),     // empty until 027 has been run
       supabase.rpc('admin_spam_review'),        // empty until 029 has been run
       supabase.rpc('admin_list_errors', { p_include_fixed: true }), // empty until 030 has been run
+      supabase.rpc('admin_system_usage'),       // nothing until 031 has been run
     ]);
-    setUpdatedAt(new Date().toLocaleTimeString(undefined, { hour: '2-digit', minute: '2-digit' })); setErrors(Array.isArray(er.data) ? er.data : []); setErrorsMissing(!!er.error); setIssues(mergeSpam(mergeFixChecks(i.data ?? [], fx.data), sp.data)); setCats(c.data ?? []); setParties(p.data ?? []); setRegions(r.data ?? []); setLinks(l.data ?? []); setSuggestions(Array.isArray(sg.data) ? sg.data : []); setQueue(Array.isArray(fq.data) ? fq.data : []);
+    setUpdatedAt(new Date().toLocaleTimeString(undefined, { hour: '2-digit', minute: '2-digit' })); setErrors(Array.isArray(er.data) ? er.data : []); setUsage(us.error ? null : us.data ?? null); setErrorsMissing(!!er.error); setIssues(mergeSpam(mergeFixChecks(i.data ?? [], fx.data), sp.data)); setCats(c.data ?? []); setParties(p.data ?? []); setRegions(r.data ?? []); setLinks(l.data ?? []); setSuggestions(Array.isArray(sg.data) ? sg.data : []); setQueue(Array.isArray(fq.data) ? fq.data : []);
   }, []);
 
   useEffect(() => {
@@ -206,7 +208,7 @@ export default function AdminPage() {
           onRefresh={refresh} updatedAt={updatedAt} query={query} onQuery={setQuery} searchable={!!VIEWS[view]}>
           {view === 'overview' ? (
             <AdminOverview issues={issues} queue={queue} errors={errors} catName={catName} parties={parties} onView={goto}
-              flaggedCount={counts.flagged ?? 0} suspiciousCount={counts.suspicious ?? 0} followCount={counts.followup ?? 0} openErrors={counts.errors ?? 0} />
+              flaggedCount={counts.flagged ?? 0} suspiciousCount={counts.suspicious ?? 0} followCount={counts.followup ?? 0} openErrors={counts.errors ?? 0} usage={usage} />
           ) : view === 'offices' ? (
             <AddParty regions={regions} onSaved={refresh} />
           ) : view === 'promises' ? (
