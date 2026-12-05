@@ -12,6 +12,8 @@ import AdminOfficeStaff from '@/components/AdminOfficeStaff';
 import AdminFollowUp from '@/components/AdminFollowUp';
 import AdminActivity from '@/components/AdminActivity';
 import AdminErrors from '@/components/AdminErrors';
+import AdminFeedback from '@/components/AdminFeedback';
+import AdminGuide from '@/components/AdminGuide';
 import AdminBulkBar from '@/components/AdminBulkBar';
 import AdminShell from '@/components/AdminShell';
 import AdminOverview from '@/components/AdminOverview';
@@ -118,6 +120,9 @@ export default function AdminPage() {
   const [errors, setErrors] = useState([]);
   const [errorsMissing, setErrorsMissing] = useState(false);
   const [usage, setUsage] = useState(null);
+  const [feedback, setFeedback] = useState([]);
+  const [feedbackMissing, setFeedbackMissing] = useState(false);
+  const [showDoneFeedback, setShowDoneFeedback] = useState(false);
   const [regions, setRegions] = useState([]);
   const [view, setView] = useState('overview');
   const [query, setQuery] = useState('');
@@ -136,7 +141,7 @@ export default function AdminPage() {
   useEffect(() => { setMyId(session?.user?.id ?? null); }, [session]);
 
   const refresh = useCallback(async () => {
-    const [i, c, p, r, l, sg, fx, fq, sp, er, us] = await Promise.all([
+    const [i, c, p, r, l, sg, fx, fq, sp, er, us, fb] = await Promise.all([
       supabase.rpc('admin_list_issues'),
       supabase.from('categories').select('id, name'),
       supabase.from('responsible_parties').select('id, name, region_id').eq('verified', true).order('name'),
@@ -148,8 +153,9 @@ export default function AdminPage() {
       supabase.rpc('admin_spam_review'),        // empty until 029 has been run
       supabase.rpc('admin_list_errors', { p_include_fixed: true }), // empty until 030 has been run
       supabase.rpc('admin_system_usage'),       // nothing until 031 has been run
+      supabase.rpc('admin_list_feedback', { p_include_done: true }), // empty until 032 has been run
     ]);
-    setUpdatedAt(new Date().toLocaleTimeString(undefined, { hour: '2-digit', minute: '2-digit' })); setErrors(Array.isArray(er.data) ? er.data : []); setUsage(us.error ? null : us.data ?? null); setErrorsMissing(!!er.error); setIssues(mergeSpam(mergeFixChecks(i.data ?? [], fx.data), sp.data)); setCats(c.data ?? []); setParties(p.data ?? []); setRegions(r.data ?? []); setLinks(l.data ?? []); setSuggestions(Array.isArray(sg.data) ? sg.data : []); setQueue(Array.isArray(fq.data) ? fq.data : []);
+    setUpdatedAt(new Date().toLocaleTimeString(undefined, { hour: '2-digit', minute: '2-digit' })); setErrors(Array.isArray(er.data) ? er.data : []); setUsage(us.error ? null : us.data ?? null); setFeedback(Array.isArray(fb.data) ? fb.data : []); setFeedbackMissing(!!fb.error); setErrorsMissing(!!er.error); setIssues(mergeSpam(mergeFixChecks(i.data ?? [], fx.data), sp.data)); setCats(c.data ?? []); setParties(p.data ?? []); setRegions(r.data ?? []); setLinks(l.data ?? []); setSuggestions(Array.isArray(sg.data) ? sg.data : []); setQueue(Array.isArray(fq.data) ? fq.data : []);
   }, []);
 
   useEffect(() => {
@@ -166,7 +172,7 @@ export default function AdminPage() {
   }, [regions]);
   const catName = useMemo(() => Object.fromEntries(cats.map((c) => [c.id, label(c.name)])), [cats]);
   const counts = useMemo(
-    () => ({ ...Object.fromEntries(Object.entries(VIEWS).map(([k, fn]) => [k, issues.filter(fn).length])), directory: suggestions.length, followup: followUpList(queue).length, errors: errors.filter((x) => !x.resolved_at).length }),
+    () => ({ ...Object.fromEntries(Object.entries(VIEWS).map(([k, fn]) => [k, issues.filter(fn).length])), directory: suggestions.length, followup: followUpList(queue).length, errors: errors.filter((x) => !x.resolved_at).length, feedback: feedback.filter((x) => !x.done_at).length }),
     [issues, suggestions, queue, errors]
   );
   const shown = useMemo(
@@ -215,6 +221,10 @@ export default function AdminPage() {
             <PromiseStats rows={issues} names={Object.fromEntries(parties.map((x) => [x.id, x.name]))} />
           ) : view === 'followup' ? (
             <AdminFollowUp rows={queue} categoryNames={catName} parties={parties} onChanged={refresh} />
+          ) : view === 'feedback' ? (
+            <AdminFeedback rows={showDoneFeedback ? feedback : feedback.filter((x) => !x.done_at)} missing={feedbackMissing} showDone={showDoneFeedback} onShowDone={setShowDoneFeedback} onChanged={refresh} />
+          ) : view === 'guide' ? (
+            <AdminGuide onView={goto} />
           ) : view === 'errors' ? (
             <AdminErrors rows={errors} missing={errorsMissing} onChanged={refresh} />
           ) : view === 'activity' ? (

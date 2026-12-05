@@ -483,3 +483,11 @@ fieldset.del-choices legend { padding:0; margin:0 0 .3rem; font-weight:700; }
 .adm-usage li.lvl-warn .adm-meter span { background:#e6a817; }
 .adm-usage li.lvl-bad .adm-meter span { background:var(--danger); }
 .adm-usage-note { margin:0; font-size:.9em; }
+
+/* Build 17: feedback box and moderator guide */
+fieldset.plain-fieldset { border:0; padding:0; margin:0 0 .6rem; min-width:0; }
+fieldset.plain-fieldset legend { padding:0; margin:0 0 .3rem; font-weight:700; }
+.fbmsg { white-space:pre-wrap; overflow-wrap:anywhere; margin:.4rem 0; }
+.adm-guide { display:grid; gap:1rem; }
+.adm-guide-list { margin:0; padding-left:1.2rem; display:grid; gap:.5rem; }
+.adm-guide-list li { line-height:1.5; }

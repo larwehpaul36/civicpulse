@@ -13,6 +13,7 @@ export default function ErrorPage({ error, reset }) {
       <p className="cta-row">
         <button type="button" onClick={() => reset()}>{s.errorPage.retry}</button>
         <a className="cta ghost" href="/">{s.errorPage.home}</a>
+        <a className="cta ghost" href="/feedback">{s.errorPage.tellUs}</a>
       </p>
     </main>
   );
