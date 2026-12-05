@@ -463,3 +463,6 @@ input[type=search]::-webkit-search-cancel-button { cursor:pointer; }
   .adm-kpi { min-height:7.5rem; } .adm-kpi-value { font-size:2.1rem; }
 }
 @media (prefers-reduced-motion: reduce) { .adm-kpi { transition:none; } }
+
+/* Dashboard tidy: cards keep their own height instead of stretching to the tallest neighbour */
+.adm-grid2, .adm-grid3 { align-items: start; }
