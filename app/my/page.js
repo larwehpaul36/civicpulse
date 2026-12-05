@@ -9,6 +9,7 @@ import { strings as s } from '@/lib/strings';
 import { categoryTitle } from '@/lib/categoryTitle';
 import NotificationSettings from '@/components/NotificationSettings';
 import KeepAccount from '@/components/KeepAccount';
+import DeleteAccount from '@/components/DeleteAccount';
 
 const when = (iso) => new Date(iso).toLocaleDateString(undefined, { day: 'numeric', month: 'short', year: 'numeric' });
 
@@ -118,6 +119,7 @@ export default function MyReportsPage() {
       </ul>
 
       <KeepAccount hasReports={data.reports.length > 0 || waiting.length > 0} onMerged={() => setAccountKey((k) => k + 1)} />
+      <DeleteAccount />
       <NotificationSettings />
     </main>
   );

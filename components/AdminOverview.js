@@ -1,5 +1,6 @@
 'use client';
 import { useEffect, useMemo, useState } from 'react';
+import { meters } from '@/lib/usageMeter';
 import { supabase } from '@/lib/supabase';
 import { strings as s } from '@/lib/strings';
 import { describeActivity, groupActivity } from '@/lib/moderatorTools';
@@ -59,8 +60,9 @@ function Breakdown({ c }) {
   );
 }
 
-export default function AdminOverview({ issues, queue, errors, catName, parties, onView, flaggedCount, suspiciousCount, followCount, openErrors }) {
+export default function AdminOverview({ issues, queue, errors, catName, parties, onView, flaggedCount, suspiciousCount, followCount, openErrors, usage }) {
   const [recent, setRecent] = useState(null);
+  const usageRows = meters(usage);
   useEffect(() => {
     let live = true;
     supabase.rpc('admin_activity', { p_limit: 40 }).then(({ data, error }) => { if (live) setRecent(error ? [] : data ?? []); });
@@ -162,6 +164,18 @@ export default function AdminOverview({ issues, queue, errors, catName, parties,
             <span className="adm-dot" aria-hidden="true" />{openErrors ? O.healthBad(openErrors) : O.healthOk}
           </p>
           {openErrors > 0 && <button type="button" className="adm-textbtn" onClick={() => onView('errors')}>{O.seeAll} →</button>}
+          <h2 className="adm-h2 sm">{O.usage}</h2>
+          {usageRows.length === 0 ? <p className="adm-muted adm-usage-note">{O.usageMissing}</p> : (
+            <ul className="adm-usage">
+              {usageRows.map((m) => (
+                <li key={m.key} className={`lvl-${m.level}`}>
+                  <span className="adm-usage-top"><span>{O[m.key === 'db' ? 'usageDb' : m.key === 'photos' ? 'usagePhotos' : 'usageUsers']}</span><span>{O.usageOf(m.used, m.limit)} · {m.percent}%</span></span>
+                  <span className="adm-meter" role="img" aria-label={`${O[m.key === 'db' ? 'usageDb' : m.key === 'photos' ? 'usagePhotos' : 'usageUsers']}: ${m.percent}%`}><span style={{ width: `${Math.max(2, m.pct * 100)}%` }} /></span>
+                </li>
+              ))}
+            </ul>
+          )}
+          {usageRows.some((m) => m.level === 'bad') ? <p className="adm-usage-note"><strong>{O.usageBad}</strong></p> : usageRows.some((m) => m.level === 'warn') ? <p className="adm-usage-note"><strong>{O.usageWarn}</strong></p> : null}
         </section>
       </div>
     </div>
